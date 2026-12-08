@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print layout for GST Tax Invoice, KOT ticket & Table QR Tents */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
+/* Modern Compact Liquid-Prism Logo Loader */
+@keyframes sbLoaderConic {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sbLoaderMorph {
+  0%, 100% {
+    border-radius: 9999px;
+    transform: perspective(420px) rotateX(0deg) rotateY(0deg) scale(0.96);
+  }
+  25% {
+    border-radius: 36% 64% 58% 42% / 44% 38% 62% 56%;
+    transform: perspective(420px) rotateX(6deg) rotateY(-8deg) scale(1.04);
+  }
+  50% {
+    border-radius: 52% 48% 38% 62% / 58% 46% 54% 42%;
+    transform: perspective(420px) rotateX(-4deg) rotateY(7deg) scale(1.06);
+  }
+  75% {
+    border-radius: 42% 58% 60% 40% / 38% 60% 40% 62%;
+    transform: perspective(420px) rotateX(-5deg) rotateY(-5deg) scale(1.02);
+  }
+}
+
+@keyframes sbLoaderAura {
+  0%, 100% {
+    transform: scale(0.88) rotate(0deg);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.18) rotate(180deg);
+    opacity: 0.72;
+  }
+}
+
+@keyframes sbLoaderRipple {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.45;
+  }
+  75% {
+    opacity: 0.08;
+  }
+  100% {
+    transform: scale(1.72);
+    opacity: 0;
+  }
+}
+
+@keyframes sbLoaderGloss {
+  0% {
+    transform: translateX(-160%) skewX(-24deg);
+  }
+  48%, 100% {
+    transform: translateX(230%) skewX(-24deg);
+  }
+}
+
+@keyframes sbLoaderSpark {
+  0%, 100% {
+    transform: scale(0.6);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+.sb-loader-backdrop {
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(248, 250, 252, 0.88) 48%,
+    rgba(241, 245, 249, 0.94) 100%
+  );
+}
+
+.sb-loader-aura {
+  background: conic-gradient(
+    from 0deg,
+    rgba(249, 115, 22, 0.55),
+    rgba(245, 158, 11, 0.45),
+    rgba(37, 99, 235, 0.52),
+    rgba(6, 182, 212, 0.4),
+    rgba(249, 115, 22, 0.55)
+  );
+  animation: sbLoaderAura 2.8s ease-in-out infinite;
+}
+
+.sb-loader-shell {
+  animation: sbLoaderMorph 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  box-shadow:
+    0 12px 28px -8px rgba(15, 23, 42, 0.24),
+    0 4px 12px -4px rgba(37, 99, 235, 0.18);
+}
+
+.sb-loader-conic {
+  background: conic-gradient(
+    from 0deg,
+    #2563eb 0deg,
+    #06b6d4 75deg,
+    #f59e0b 165deg,
+    #f97316 240deg,
+    #ef4444 300deg,
+    #2563eb 360deg
+  );
+  animation: sbLoaderConic 1.5s linear infinite;
+}
+
+.sb-loader-ripple {
+  animation: sbLoaderRipple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sb-loader-ripple-delayed {
+  animation: sbLoaderRipple 2.1s cubic-bezier(0.22, 1, 0.36, 1) 1.05s infinite;
+}
+
+.sb-loader-gloss {
+  background: linear-gradient(
+    105deg,
+    transparent 18%,
+    rgba(255, 255, 255, 0.22) 34%,
+    rgba(255, 255, 255, 0.88) 49%,
+    rgba(255, 255, 255, 0.18) 62%,
+    transparent 76%
+  );
+  animation: sbLoaderGloss 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.sb-loader-orbit {
+  animation: sbLoaderConic 2.2s linear infinite;
+}
+
+.sb-loader-spark {
+  animation: sbLoaderSpark 1.1s ease-in-out infinite;
+}
+
+/* Subtle glowing pulse for urgent 'call_waiter' ServiceAlert cards */
+@keyframes sbCallWaiterGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.32), 0 0 0 0 rgba(239, 68, 68, 0.14);
+    border-color: rgb(252, 165, 165);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.14), 0 0 18px 2px rgba(239, 68, 68, 0.24);
+    border-color: rgb(239, 68, 68);
+  }
+}
+
+.sb-alert-call-waiter {
+  animation: sbCallWaiterGlow 1.9s ease-in-out infinite;
+}
+
+/* Subtle emerald ripple when a table transitions from 'Occupied' to 'Billed' */
+@keyframes sbTableBilledRipple {
+  0% {
+    transform: scale(0.18);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes sbTableBilledHalo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.38);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.sb-table-billed-ripple {
+  animation: sbTableBilledRipple 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sb-table-billed-halo {
+  animation: sbTableBilledHalo 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

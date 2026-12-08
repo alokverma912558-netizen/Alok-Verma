@@ -1,0 +1,12 @@
+{
+  "name": "Remix Spicy Bite Restaurant POS \u0026 RMS",
+  "description": "Complete multi-tenant Restaurant Management System, Petpooja-style Billing POS, real-time Kitchen Display System (KDS), Waiter Captain app, geofenced Table QR Portal, Online Storefront, and AI Assistant for Spicy Bite Restaurant, Gopiganj.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

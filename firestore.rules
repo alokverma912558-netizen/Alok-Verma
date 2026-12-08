@@ -1,0 +1,408 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'alokverma912558@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isBranchStaff(branchId) {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.branchId == branchId;
+    }
+
+    function branchExists(branchId) {
+      return exists(/databases/$(database)/documents/branches/$(branchId));
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['super_admin', 'branch_manager', 'cashier_pos', 'waiter_captain', 'kitchen_kds', 'delivery_staff']
+        && data.branchId is string && data.branchId.size() >= 1 && data.branchId.size() <= 64 && data.branchId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBranch(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 24
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 24))
+        && (!('addressPrefix' in data) || (data.addressPrefix is string && data.addressPrefix.size() <= 200))
+        && (!('addressHighlight' in data) || (data.addressHighlight is string && data.addressHighlight.size() <= 64))
+        && (!('addressSuffix' in data) || (data.addressSuffix is string && data.addressSuffix.size() <= 200))
+        && (!('gstRatePercent' in data) || (data.gstRatePercent is number && data.gstRatePercent >= 0 && data.gstRatePercent <= 28))
+        && (!('geofenceLat' in data) || (data.geofenceLat is number && data.geofenceLat >= -90 && data.geofenceLat <= 90))
+        && (!('geofenceLng' in data) || (data.geofenceLng is number && data.geofenceLng >= -180 && data.geofenceLng <= 180))
+        && (!('geofenceRadiusMeters' in data) || (data.geofenceRadiusMeters is number && data.geofenceRadiusMeters >= 10 && data.geofenceRadiusMeters <= 5000))
+        && (!('wifiSsid' in data) || (data.wifiSsid is string && data.wifiSsid.size() <= 80))
+        && (!('wifiPassword' in data) || (data.wifiPassword is string && data.wifiPassword.size() <= 80))
+        && (!('activeOffer' in data) || (data.activeOffer is string && data.activeOffer.size() <= 200))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data, branchId) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.branchId == branchId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && data.isVeg is bool
+        && data.available is bool
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && (!('defaultSpice' in data) || (data.defaultSpice in ['Mild', 'Medium', 'Spicy', 'Extra Spicy']))
+        && (!('prepTimeMins' in data) || (data.prepTimeMins is number && data.prepTimeMins >= 1 && data.prepTimeMins <= 240))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDiningTable(data, branchId) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.branchId == branchId
+        && data.number is string && data.number.size() >= 1 && data.number.size() <= 16
+        && data.zone in ['Main Hall', 'Family AC', 'Terrace', 'Booth']
+        && data.seats is number && data.seats >= 1 && data.seats <= 30
+        && data.status in ['Available', 'Occupied', 'Reserved', 'Billed', 'Cleaning']
+        && data.guestCount is number && data.guestCount >= 0 && data.guestCount <= 30
+        && (!('reservedBy' in data) || (data.reservedBy is string && data.reservedBy.size() <= 100))
+        && (!('reservedTime' in data) || (data.reservedTime is string && data.reservedTime.size() <= 40))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKOTOrder(data, branchId) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.branchId == branchId
+        && data.kotNumber is string && data.kotNumber.size() >= 3 && data.kotNumber.size() <= 24 && data.kotNumber.matches('^KOT-[0-9]+$')
+        && (!('tableNumber' in data) || (data.tableNumber is string && data.tableNumber.size() <= 16))
+        && data.orderType in ['Dine-in', 'Takeaway', 'Online']
+        && data.source in ['POS', 'Waiter', 'Table QR', 'Web Storefront', 'Zomato', 'Swiggy', 'WhatsApp']
+        && data.status in ['New', 'Preparing', 'Ready', 'Dispatched', 'Settled', 'Cancelled']
+        && data.kdsVisible is bool
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000
+        && data.paymentMode in ['Pending', 'Cash', 'UPI / Razorpay', 'Card', 'Online Prepaid', 'COD']
+        && data.paymentStatus in ['Unpaid', 'Paid']
+        && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 200
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data, branchId) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.branchId == branchId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.unit in ['kg', 'L', 'pcs', 'pkt']
+        && data.currentStock is number && data.currentStock >= 0 && data.currentStock <= 100000
+        && data.minStock is number && data.minStock >= 0 && data.minStock <= 100000
+        && data.costPerUnit is number && data.costPerUnit >= 0 && data.costPerUnit <= 100000
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // /users/{userId} — Private Staff Profiles (PII Isolated)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'email', 'role', 'branchId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'role', 'branchId', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOwner(userId) && incoming().email == request.auth.token.email && incoming().role == 'waiter_captain')
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'branchId', 'updatedAt']))
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().branchId == existing().branchId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // /admins/{userId} — Trusted Admin Directory
+    // ---------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // /branches/{branchId} — Multi-Tenant Restaurant Branches
+    // ---------------------------------------------------------
+    match /branches/{branchId} {
+      allow get: if isValidId(branchId) && (isAdmin() || isBranchStaff(branchId));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAdmin()
+        && isValidId(branchId)
+        && incoming().keys().hasAll(['id', 'code', 'name', 'phone', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly([
+          'id', 'code', 'name', 'phone', 'whatsapp',
+          'addressPrefix', 'addressHighlight', 'addressSuffix',
+          'gstRatePercent', 'geofenceLat', 'geofenceLng', 'geofenceRadiusMeters',
+          'wifiSsid', 'wifiPassword', 'activeOffer',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidBranch(incoming())
+        && incoming().id == branchId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(branchId)
+        && isValidBranch(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'name', 'phone', 'whatsapp',
+          'addressPrefix', 'addressHighlight', 'addressSuffix',
+          'gstRatePercent', 'geofenceLat', 'geofenceLng', 'geofenceRadiusMeters',
+          'wifiSsid', 'wifiPassword', 'activeOffer', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(branchId) && isAdmin();
+
+      // -------------------------------------------------------
+      // /branches/{branchId}/menuItems/{itemId}
+      // -------------------------------------------------------
+      match /menuItems/{itemId} {
+        allow get: if isValidId(branchId) && isValidId(itemId) && (isAdmin() || isBranchStaff(branchId));
+        allow list: if isValidId(branchId) && (isAdmin() || (isBranchStaff(branchId) && resource.data.branchId == branchId));
+
+        allow create: if isAdmin()
+          && isValidId(branchId) && isValidId(itemId)
+          && incoming().keys().hasAll(['id', 'branchId', 'name', 'category', 'price', 'isVeg', 'available', 'updatedBy', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['id', 'branchId', 'name', 'category', 'price', 'isVeg', 'available', 'description', 'defaultSpice', 'prepTimeMins', 'updatedBy', 'createdAt', 'updatedAt'])
+          && isValidMenuItem(incoming(), branchId)
+          && incoming().id == itemId
+          && incoming().updatedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && branchExists(branchId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(branchId) && isValidId(itemId)
+          && isValidMenuItem(incoming(), branchId)
+          && incoming().id == existing().id
+          && incoming().branchId == existing().branchId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid
+          && branchExists(branchId)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'isVeg', 'available', 'description', 'defaultSpice', 'prepTimeMins', 'updatedBy', 'updatedAt']))
+            || (isBranchStaff(branchId) && incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedBy', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(branchId) && isValidId(itemId) && isAdmin() && branchExists(branchId);
+      }
+
+      // -------------------------------------------------------
+      // /branches/{branchId}/tables/{tableId}
+      // -------------------------------------------------------
+      match /tables/{tableId} {
+        allow get: if isValidId(branchId) && isValidId(tableId) && (isAdmin() || isBranchStaff(branchId));
+        allow list: if isValidId(branchId) && (isAdmin() || (isBranchStaff(branchId) && resource.data.branchId == branchId));
+
+        allow create: if isAdmin()
+          && isValidId(branchId) && isValidId(tableId)
+          && incoming().keys().hasAll(['id', 'branchId', 'number', 'zone', 'seats', 'status', 'guestCount', 'updatedBy', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['id', 'branchId', 'number', 'zone', 'seats', 'status', 'guestCount', 'reservedBy', 'reservedTime', 'updatedBy', 'createdAt', 'updatedAt'])
+          && isValidDiningTable(incoming(), branchId)
+          && incoming().id == tableId
+          && incoming().updatedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && branchExists(branchId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(branchId) && isValidId(tableId)
+          && isValidDiningTable(incoming(), branchId)
+          && incoming().id == existing().id
+          && incoming().branchId == existing().branchId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid
+          && branchExists(branchId)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['number', 'zone', 'seats', 'status', 'guestCount', 'reservedBy', 'reservedTime', 'updatedBy', 'updatedAt']))
+            || (isBranchStaff(branchId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'guestCount', 'reservedBy', 'reservedTime', 'updatedBy', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(branchId) && isValidId(tableId) && isAdmin() && branchExists(branchId);
+      }
+
+      // -------------------------------------------------------
+      // /branches/{branchId}/kots/{kotId}
+      // -------------------------------------------------------
+      match /kots/{kotId} {
+        allow get: if isValidId(branchId) && isValidId(kotId) && (isAdmin() || isBranchStaff(branchId));
+        allow list: if isValidId(branchId) && (isAdmin() || (isBranchStaff(branchId) && resource.data.branchId == branchId));
+
+        allow create: if isVerifiedUser()
+          && isValidId(branchId) && isValidId(kotId)
+          && incoming().keys().hasAll(['id', 'branchId', 'kotNumber', 'orderType', 'source', 'status', 'kdsVisible', 'totalAmount', 'paymentMode', 'paymentStatus', 'itemCount', 'createdByUid', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['id', 'branchId', 'kotNumber', 'tableNumber', 'orderType', 'source', 'status', 'kdsVisible', 'totalAmount', 'paymentMode', 'paymentStatus', 'itemCount', 'createdByUid', 'createdAt', 'updatedAt'])
+          && isValidKOTOrder(incoming(), branchId)
+          && incoming().id == kotId
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && branchExists(branchId)
+          && (isAdmin() || isBranchStaff(branchId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(branchId) && isValidId(kotId)
+          && isValidKOTOrder(incoming(), branchId)
+          && incoming().id == existing().id
+          && incoming().branchId == existing().branchId
+          && incoming().kotNumber == existing().kotNumber
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && branchExists(branchId)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['tableNumber', 'orderType', 'source', 'status', 'kdsVisible', 'totalAmount', 'paymentMode', 'paymentStatus', 'itemCount', 'updatedAt']))
+            || (
+              isBranchStaff(branchId)
+              && !(existing().status in ['Settled', 'Cancelled'])
+              && (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'kdsVisible', 'paymentMode', 'paymentStatus', 'totalAmount', 'updatedAt'])
+              )
+            )
+          );
+
+        allow delete: if isValidId(branchId) && isValidId(kotId) && isAdmin() && branchExists(branchId);
+      }
+
+      // -------------------------------------------------------
+      // /branches/{branchId}/inventory/{ingredientId}
+      // -------------------------------------------------------
+      match /inventory/{ingredientId} {
+        allow get: if isValidId(branchId) && isValidId(ingredientId) && (isAdmin() || isBranchStaff(branchId));
+        allow list: if isValidId(branchId) && (isAdmin() || (isBranchStaff(branchId) && resource.data.branchId == branchId));
+
+        allow create: if isAdmin()
+          && isValidId(branchId) && isValidId(ingredientId)
+          && incoming().keys().hasAll(['id', 'branchId', 'name', 'unit', 'currentStock', 'minStock', 'costPerUnit', 'updatedBy', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['id', 'branchId', 'name', 'unit', 'currentStock', 'minStock', 'costPerUnit', 'updatedBy', 'createdAt', 'updatedAt'])
+          && isValidInventoryItem(incoming(), branchId)
+          && incoming().id == ingredientId
+          && incoming().updatedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && branchExists(branchId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(branchId) && isValidId(ingredientId)
+          && isValidInventoryItem(incoming(), branchId)
+          && incoming().id == existing().id
+          && incoming().branchId == existing().branchId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().updatedBy == request.auth.uid
+          && branchExists(branchId)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'unit', 'currentStock', 'minStock', 'costPerUnit', 'updatedBy', 'updatedAt']))
+            || (isBranchStaff(branchId) && incoming().diff(existing()).affectedKeys().hasOnly(['currentStock', 'updatedBy', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(branchId) && isValidId(ingredientId) && isAdmin() && branchExists(branchId);
+      }
+    }
+  }
+}

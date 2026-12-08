@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated staff profile with strict role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "branch_manager", "cashier_pos", "waiter_captain", "kitchen_kds", "delivery_staff"]
+        },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "branchId", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin lookup record granting elevated RBAC privileges.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Multi-tenant Spicy Bite Restaurant branch configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "whatsapp": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "addressPrefix": { "type": "string", "maxLength": 200 },
+        "addressHighlight": { "type": "string", "maxLength": 64 },
+        "addressSuffix": { "type": "string", "maxLength": 200 },
+        "gstRatePercent": { "type": "number" },
+        "geofenceLat": { "type": "number" },
+        "geofenceLng": { "type": "number" },
+        "geofenceRadiusMeters": { "type": "number" },
+        "wifiSsid": { "type": "string", "maxLength": 80 },
+        "wifiPassword": { "type": "string", "maxLength": 80 },
+        "activeOffer": { "type": "string", "maxLength": 200 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "name", "phone", "ownerId", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Dynamic restaurant menu item synchronized with POS, KDS, and Table QR portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "price": { "type": "number" },
+        "isVeg": { "type": "boolean" },
+        "available": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 400 },
+        "defaultSpice": { "type": "string", "enum": ["Mild", "Medium", "Spicy", "Extra Spicy"] },
+        "prepTimeMins": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "branchId", "name", "category", "price", "isVeg", "available", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "DiningTable": {
+      "title": "DiningTable",
+      "description": "Floor-plan table state and reservation details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "number": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "zone": { "type": "string", "enum": ["Main Hall", "Family AC", "Terrace", "Booth"] },
+        "seats": { "type": "number" },
+        "status": { "type": "string", "enum": ["Available", "Occupied", "Reserved", "Billed", "Cleaning"] },
+        "guestCount": { "type": "number" },
+        "reservedBy": { "type": "string", "maxLength": 100 },
+        "reservedTime": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "branchId", "number", "zone", "seats", "status", "guestCount", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "KOTOrder": {
+      "title": "KOTOrder",
+      "description": "Kitchen Order Ticket and billing record synchronized across POS, KDS, and Waiter.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kotNumber": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^KOT-[0-9]+$" },
+        "tableNumber": { "type": "string", "maxLength": 16 },
+        "orderType": { "type": "string", "enum": ["Dine-in", "Takeaway", "Online"] },
+        "source": { "type": "string", "enum": ["POS", "Waiter", "Table QR", "Web Storefront", "Zomato", "Swiggy", "WhatsApp"] },
+        "status": { "type": "string", "enum": ["New", "Preparing", "Ready", "Dispatched", "Settled", "Cancelled"] },
+        "kdsVisible": { "type": "boolean" },
+        "totalAmount": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["Pending", "Cash", "UPI / Razorpay", "Card", "Online Prepaid", "COD"] },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Paid"] },
+        "itemCount": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "branchId", "kotNumber", "orderType", "source", "status", "kdsVisible", "totalAmount", "paymentMode", "paymentStatus", "itemCount", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Recipe-linked raw material stock item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "unit": { "type": "string", "enum": ["kg", "L", "pcs", "pkt"] },
+        "currentStock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "costPerUnit": { "type": "number" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "branchId", "name", "unit", "currentStock", "minStock", "costPerUnit", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private staff profile documents restricted to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin directory used by security rules for elevated authorization."
+    },
+    "/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Restaurant branch configuration documents."
+    },
+    "/branches/{branchId}/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Branch menu items subcollection."
+    },
+    "/branches/{branchId}/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/DiningTable" },
+      "description": "Branch dining floor tables subcollection."
+    },
+    "/branches/{branchId}/kots/{kotId}": {
+      "schema": { "$ref": "#/entities/KOTOrder" },
+      "description": "Branch Kitchen Order Tickets and billing subcollection."
+    },
+    "/branches/{branchId}/inventory/{ingredientId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Branch raw material inventory subcollection."
+    }
+  }
+}
